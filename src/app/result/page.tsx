@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { RecommendedJob, CareerRoadmap } from "@/types/survey";
+import { RecommendedJob, CareerRoadmap, PreSurveyInfo } from "@/types/survey";
 import { useSurveyStore } from "@/store/surveyStore";
 
 // 결과 컴포넌트들
+import UserProfileSection from "@/components/result/UserProfileSection";
 import TopJobsSection from "@/components/result/TopJobsSection";
 import AdditionalJobsSection from "@/components/result/AdditionalJobsSection";
 import RoadmapTimeline from "@/components/result/RoadmapTimeline";
@@ -19,6 +20,7 @@ import {
   demoRecommendedJobs,
   demoRoadmaps,
   demoAIAnalysis,
+  demoUserProfile,
   jobsByCategory as demoJobsByCategory,
 } from "@/data/demoResultData";
 
@@ -29,24 +31,30 @@ import {
  * 설문 결과를 바탕으로 AI가 분석한 내용을 보여줍니다.
  *
  * 구성:
- * 1. TOP 5 추천 직업
+ * 1. TOP 10 추천 직업
  * 2. 더 많은 직업들 (숨은 보석 / 주의 필요)
- * 3. 선택한 직업의 로드맵
+ * 3. 선택한 직업의 로드맵 (On-demand 로딩)
  * 4. AI 대체 분석
  */
 
 export default function ResultPage() {
   const router = useRouter();
 
-  // 전역 상태에서 분석 결과 가져오기
-  const { analysisResult, isAnalyzing } = useSurveyStore();
+  // 전역 상태에서 분석 결과 및 사용자 정보 가져오기
+  const { analysisResult, isAnalyzing, preSurveyInfo, resetSurvey } = useSurveyStore();
 
   // 선택된 직업 (로드맵 표시용)
   const [selectedJob, setSelectedJob] = useState<RecommendedJob | null>(null);
 
+  // 로드맵 관련 상태 (On-demand 로딩)
+  const [loadedRoadmaps, setLoadedRoadmaps] = useState<Record<string, CareerRoadmap>>({});
+  const [isLoadingRoadmap, setIsLoadingRoadmap] = useState(false);
+  const [roadmapError, setRoadmapError] = useState<string | null>(null);
+
   // 데이터 준비 (API 결과 또는 데모 데이터 폴백)
+  const userProfile = analysisResult?.userProfile || demoUserProfile;
   const recommendedJobs = analysisResult?.recommendedJobs || demoRecommendedJobs;
-  const roadmaps = analysisResult?.roadmaps || demoRoadmaps;
+  const initialRoadmaps = analysisResult?.roadmaps || demoRoadmaps;
   const aiAnalysis = analysisResult?.aiAnalysis || demoAIAnalysis;
   const jobsByCategory = analysisResult?.jobsByCategory || demoJobsByCategory;
 
@@ -59,18 +67,73 @@ export default function ResultPage() {
     // }
   }, [analysisResult, isAnalyzing, router]);
 
-  // 선택된 직업의 로드맵 찾기
+  // 로드맵 가져오기 (캐시 또는 API 호출)
+  const fetchRoadmap = useCallback(async (jobTitle: string) => {
+    // 1. 이미 로드된 로드맵 확인
+    if (loadedRoadmaps[jobTitle]) {
+      return loadedRoadmaps[jobTitle];
+    }
+
+    // 2. 초기 로드맵에서 찾기 (분석 시 함께 온 경우)
+    const existingRoadmap = initialRoadmaps.find((r) => r.jobTitle === jobTitle);
+    if (existingRoadmap) {
+      setLoadedRoadmaps((prev) => ({ ...prev, [jobTitle]: existingRoadmap }));
+      return existingRoadmap;
+    }
+
+    // 3. API에서 새로 생성
+    setIsLoadingRoadmap(true);
+    setRoadmapError(null);
+
+    try {
+      const response = await fetch("/api/roadmap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobTitle,
+          preSurveyInfo: preSurveyInfo as PreSurveyInfo,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        setLoadedRoadmaps((prev) => ({ ...prev, [jobTitle]: result.data }));
+        return result.data;
+      } else {
+        setRoadmapError(result.error || "로드맵 생성에 실패했습니다.");
+        return null;
+      }
+    } catch (error) {
+      setRoadmapError("네트워크 오류가 발생했습니다.");
+      return null;
+    } finally {
+      setIsLoadingRoadmap(false);
+    }
+  }, [loadedRoadmaps, initialRoadmaps, preSurveyInfo]);
+
+  // 선택된 직업의 로드맵
   const selectedRoadmap: CareerRoadmap | null = selectedJob
-    ? roadmaps.find((r) => r.jobTitle === selectedJob.title) || null
+    ? loadedRoadmaps[selectedJob.title] || null
     : null;
 
-  // 직업 선택 핸들러
-  const handleJobSelect = (job: RecommendedJob) => {
+  // 직업 선택 핸들러 (로드맵 On-demand 로딩)
+  const handleJobSelect = async (job: RecommendedJob) => {
     setSelectedJob(job);
+
+    // 로드맵 가져오기
+    await fetchRoadmap(job.title);
+
     // 로드맵 섹션으로 스크롤
     setTimeout(() => {
       document.getElementById("roadmap")?.scrollIntoView({ behavior: "smooth" });
     }, 100);
+  };
+
+  // 다시 검사하기 핸들러
+  const handleRetake = () => {
+    resetSurvey();
+    router.push("/survey");
   };
 
   return (
@@ -81,11 +144,9 @@ export default function ResultPage() {
           <Link href="/" className="text-xl font-bold text-foreground">
             넥스트잡
           </Link>
-          <Link href="/survey">
-            <Button variant="ghost" size="sm">
-              다시 검사하기
-            </Button>
-          </Link>
+          <Button variant="ghost" size="sm" onClick={handleRetake}>
+            다시 검사하기
+          </Button>
         </nav>
       </header>
 
@@ -97,24 +158,29 @@ export default function ResultPage() {
             분석 완료
           </Badge>
           <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
-            당신에게 맞는 직업을 찾았어요!
+            당신의 분석 결과가 나왔어요!
           </h1>
           <p className="text-text-secondary">
-            설문 결과를 바탕으로 AI가 분석한 맞춤 직업 추천입니다
+            설문 결과를 바탕으로 AI가 분석한 맞춤 커리어 리포트입니다
           </p>
         </div>
 
-        {/* 섹션 1: TOP 5 추천 직업 */}
+        {/* 섹션 0: 사용자 프로필 분석 (새로 추가) */}
+        <UserProfileSection userProfile={userProfile} />
+
+        {/* 섹션 1: TOP 10 추천 직업 */}
         <TopJobsSection
           jobs={recommendedJobs}
           selectedJobTitle={selectedJob?.title}
           onJobSelect={handleJobSelect}
         />
 
-        {/* 섹션 2: 커리어 로드맵 */}
+        {/* 섹션 2: 커리어 로드맵 (On-demand 로딩) */}
         <RoadmapTimeline
           roadmap={selectedRoadmap}
           jobTitle={selectedJob?.title || ""}
+          isLoading={isLoadingRoadmap}
+          error={roadmapError}
         />
 
         {/* 섹션 3: 더 많은 직업들 (8개 카테고리 탭) */}
@@ -199,9 +265,9 @@ export default function ResultPage() {
             실제 진로 결정은 전문 상담과 함께 신중하게 결정하세요.
           </p>
           <div className="flex justify-center gap-3">
-            <Link href="/survey">
-              <Button variant="outline">다시 검사하기</Button>
-            </Link>
+            <Button variant="outline" onClick={handleRetake}>
+              다시 검사하기
+            </Button>
             <Link href="/">
               <Button>홈으로 돌아가기</Button>
             </Link>

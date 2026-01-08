@@ -106,6 +106,8 @@ export function generateAnalysisPrompt(
 
   const prompt = `당신은 AI 시대 커리어 전문 상담사입니다. 사용자의 설문 응답을 분석하여 맞춤 직업을 추천해주세요.
 
+**중요: 모든 직업 추천은 한국 취업 시장 기준입니다.**
+
 ## 사용자 정보
 - MBTI: ${preSurveyInfo.mbti || "미입력"}
 - 혈액형: ${preSurveyInfo.bloodType || "미입력"}
@@ -139,23 +141,57 @@ ${preSurveyInfo.major ? `- 전공: ${preSurveyInfo.major}` : ""}
 - 창의성: ${otherScores.creativity}점
 - AI 시대 역량: ${otherScores.aiAdvanced}점
 
+## 연봉 가이드라인 (한국 기준, 2025년)
+직업별로 현실적인 연봉을 제시하세요. 모든 직업이 같은 연봉이면 안 됩니다.
+
+| 직군 | 신입 | 주니어(3-5년) | 시니어(7년+) |
+|------|------|--------------|-------------|
+| IT/개발 | 3,500~5,000만원 | 5,000~7,500만원 | 8,000~1.5억원 |
+| 디자인 | 2,800~4,000만원 | 4,000~6,000만원 | 6,500~1억원 |
+| 마케팅/기획 | 3,000~4,000만원 | 4,500~6,500만원 | 7,000~1.2억원 |
+| 금융/회계 | 3,500~5,000만원 | 5,500~8,000만원 | 9,000~2억원 |
+| 의료/전문직 | 4,000~6,000만원 | 7,000~1.2억원 | 1.5억원~ |
+| 교육/상담 | 2,500~3,500만원 | 3,500~5,000만원 | 5,500~8,000만원 |
+| 크리에이터 | 2,000~4,000만원 | 4,000~8,000만원 | 8,000만원~(수입변동) |
+
 ## 요청사항
 위 분석 결과를 바탕으로 다음 JSON 형식으로 응답해주세요.
 반드시 유효한 JSON만 출력하고, 다른 텍스트는 포함하지 마세요.
 
 \`\`\`json
 {
+  "userProfile": {
+    "summary": "당신은 ~한 성향의 사람입니다 (2-3문장으로 사용자 특성 요약)",
+    "strengths": [
+      { "title": "강점 제목", "description": "강점 설명 (1문장)" },
+      { "title": "강점 제목", "description": "강점 설명 (1문장)" },
+      { "title": "강점 제목", "description": "강점 설명 (1문장)" }
+    ],
+    "growthAreas": [
+      { "title": "성장 포인트", "description": "개선 방향 (1문장)" },
+      { "title": "성장 포인트", "description": "개선 방향 (1문장)" }
+    ],
+    "hollandType": {
+      "primary": "탐구형(I)",
+      "secondary": "예술형(A)",
+      "interpretation": "분석력과 창의성이 조화를 이루는 유형입니다 (1-2문장)"
+    },
+    "personalityHighlight": "개방성이 높아 새로운 것을 배우는 데 강점이 있습니다 (1문장)",
+    "aiReadinessScore": 75,
+    "aiReadinessComment": "AI 도구 활용에 적극적이며 변화에 유연하게 대응합니다 (1문장)"
+  },
   "recommendedJobs": [
     {
       "rank": 1,
-      "title": "직업명",
-      "description": "직업 설명 (2-3문장)",
-      "matchReason": "이 직업을 추천하는 이유 (설문 결과와 연결)",
-      "skills": ["필요 스킬1", "필요 스킬2", "필요 스킬3"],
+      "title": "직업명 (한국에서 통용되는 명칭)",
+      "jobType": "traditional|emerging",
+      "description": "직업 설명 (1-2문장)",
+      "matchReason": "추천 이유 (1-2문장)",
+      "skills": ["스킬1", "스킬2", "스킬3", "스킬4"],
       "salaryRange": {
-        "entry": "3,000만원~4,000만원",
-        "mid": "5,000만원~6,000만원",
-        "senior": "7,000만원~9,000만원"
+        "entry": "신입 연봉",
+        "mid": "주니어 연봉",
+        "senior": "시니어 연봉"
       },
       "difficulty": "easy|medium|hard",
       "growthOutlook": "rising|stable|declining",
@@ -166,17 +202,17 @@ ${preSurveyInfo.major ? `- 전공: ${preSurveyInfo.major}` : ""}
     {
       "category": "IT/개발",
       "categoryMatchScore": 85,
-      "description": "해당 카테고리가 사용자에게 맞는 이유",
+      "description": "카테고리 매칭 이유 (1문장)",
       "jobs": [
         {
           "title": "직업명",
-          "description": "직업 설명",
+          "description": "직업 설명 (1문장)",
           "aiReplacementRisk": 25,
           "riskLevel": "safe|moderate|high",
           "category": "IT/개발",
           "matchScore": 85,
-          "matchReason": "적합한 이유",
-          "survivalStrategy": "AI 대체 위험이 높은 경우 대응 전략",
+          "matchReason": "적합한 이유 (1문장)",
+          "survivalStrategy": "AI 대응 전략 (1문장)",
           "requiredHolland": ["I", "R"],
           "requiredBigFive": { "O": 4, "C": 3 }
         }
@@ -185,49 +221,39 @@ ${preSurveyInfo.major ? `- 전공: ${preSurveyInfo.major}` : ""}
   ],
   "aiAnalysis": {
     "overallRisk": 30,
-    "replacableTasks": ["AI가 대체할 수 있는 업무1", "업무2"],
-    "humanOnlyTasks": ["인간만 할 수 있는 업무1", "업무2"],
+    "replacableTasks": ["AI 대체 가능 업무1", "업무2"],
+    "humanOnlyTasks": ["인간 전용 업무1", "업무2"],
     "survivalStrategies": ["생존 전략1", "전략2"],
     "collaborationTips": ["AI 협업 팁1", "팁2"]
   },
-  "roadmaps": [
-    {
-      "jobTitle": "추천 직업 1위",
-      "totalDuration": "1년 6개월",
-      "currentUserStatus": "${preSurveyInfo.currentStatus}",
-      "phases": [
-        {
-          "step": 1,
-          "title": "단계 제목",
-          "description": "단계 설명",
-          "duration": "2개월",
-          "skills": ["스킬1", "스킬2"],
-          "resources": [
-            {
-              "type": "course|book|certificate|portfolio",
-              "title": "리소스 제목",
-              "url": "https://example.com",
-              "isFree": true,
-              "estimatedCost": "무료"
-            }
-          ],
-          "milestoneType": "learning|practice|certification|job"
-        }
-      ]
-    }
-  ]
+  "roadmaps": []
 }
 \`\`\`
 
-## 출력 규칙 (중요: 응답 길이 제한)
-1. recommendedJobs: 정확히 5개의 직업 추천 (rank 1-5)
-2. jobsByCategory: 4개 카테고리만 포함 (IT/개발, 디자인/창작, 비즈니스, 전문직)
-3. 각 카테고리에 2개의 직업만 포함
-4. aiReplacementRisk: 0-100 사이 숫자
-5. riskLevel: 30 미만="safe", 30-60="moderate", 60 이상="high"
-6. roadmaps: TOP 1 직업에 대한 로드맵 1개만, 4단계
-7. 모든 텍스트는 한글, 간결하게 작성
-8. 연봉은 한국 기준
+## 출력 규칙 (중요!)
+
+### 한국 취업 시장 기준 (필수)
+- 한국에서 실제 채용 공고가 있는 직업만 추천
+- 직업명은 한국에서 통용되는 명칭 사용 (예: "프론트엔드 개발자" O, "Frontend Developer" X)
+- 해외에만 있는 직업 금지 (예: "미국 변호사", "유럽 약사" 등)
+- 연봉은 한국 기준 (2025년, 원화)
+- 추천 불가 직업: Chief Happiness Officer, NFT 큐레이터 등 한국에서 거의 없는 직업
+
+### 직업 분류 (jobType)
+- traditional: 한국에서 10년 이상 인지도 있는 직업 (개발자, 디자이너, 마케터, 교사, 회계사 등)
+- emerging: 최근 5년 내 등장하거나 주목받는 직업 (AI 프롬프트 엔지니어, 데이터 라벨러, 노코드 개발자, 콘텐츠 크리에이터 등)
+- 10개 중 traditional 5개, emerging 5개로 균형 있게 추천
+
+### 기타 규칙
+1. userProfile: 사용자 성향 분석 (strengths 3개, growthAreas 2개 필수)
+2. recommendedJobs: 정확히 10개 직업 추천 (rank 1-10)
+3. jobsByCategory: 4개 카테고리 (IT/개발, 디자인/창작, 비즈니스, 전문직)
+4. 각 카테고리에 2개 직업만 포함
+5. aiReplacementRisk: 0-100 숫자
+6. riskLevel: 30미만="safe", 30-60="moderate", 60이상="high"
+7. roadmaps: 빈 배열 [] (별도 API에서 생성)
+8. 모든 텍스트는 한글, 최대한 간결하게
+9. 연봉은 위 가이드라인 참고하여 직업별로 다르게
 
 JSON만 출력하세요.`;
 

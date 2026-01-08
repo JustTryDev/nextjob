@@ -6,6 +6,7 @@ import {
   CategoryJob,
   JobsByCategory,
   DetailedCareerRoadmap,
+  UserProfile,
 } from "@/types/survey";
 
 /**
@@ -16,11 +17,53 @@ import {
  * 나중에 AI API 연동 시 실제 분석 결과로 대체됩니다.
  */
 
-// TOP 5 추천 직업
+// 사용자 프로필 분석 (데모)
+export const demoUserProfile: UserProfile = {
+  summary:
+    "당신은 분석력과 창의성이 조화를 이루는 사람입니다. 새로운 것을 배우는 데 열정적이며, 문제를 체계적으로 해결하는 능력이 뛰어납니다. 기술과 디자인 양쪽에 관심이 있어 다양한 분야에서 활약할 수 있습니다.",
+  strengths: [
+    {
+      title: "분석적 사고",
+      description: "복잡한 문제를 논리적으로 분해하고 해결책을 찾아냅니다.",
+    },
+    {
+      title: "창의적 표현",
+      description: "새로운 아이디어를 시각적으로 구현하는 능력이 있습니다.",
+    },
+    {
+      title: "기술 친화성",
+      description: "새로운 도구와 기술을 빠르게 습득하고 활용합니다.",
+    },
+  ],
+  growthAreas: [
+    {
+      title: "리더십 경험",
+      description: "팀을 이끄는 경험을 쌓으면 더 큰 성장이 가능합니다.",
+    },
+    {
+      title: "네트워킹",
+      description: "업계 네트워크를 넓히면 더 많은 기회를 만날 수 있습니다.",
+    },
+  ],
+  hollandType: {
+    primary: "탐구형(I)",
+    secondary: "예술형(A)",
+    interpretation:
+      "분석력과 창의성이 조화를 이루는 유형입니다. 문제를 깊이 파고들면서도 창의적인 해결책을 제시할 수 있어요.",
+  },
+  personalityHighlight:
+    "개방성과 성실성이 높아 새로운 것을 배우면서도 끝까지 마무리하는 힘이 있습니다.",
+  aiReadinessScore: 78,
+  aiReadinessComment:
+    "AI 도구 활용에 적극적이며, 변화에 유연하게 대응할 수 있는 준비가 되어 있습니다. AI와 협업하여 생산성을 높일 수 있는 잠재력이 큽니다.",
+};
+
+// TOP 10 추천 직업
 export const demoRecommendedJobs: RecommendedJob[] = [
   {
     rank: 1,
     title: "UX/UI 디자이너",
+    jobType: "traditional",
     description: "사용자 경험을 설계하고 인터페이스를 디자인하는 직업",
     matchReason: "창의성과 분석력의 균형, 기술 친화도가 높아요",
     skills: ["Figma", "사용자 리서치", "프로토타이핑", "디자인 시스템"],
@@ -32,6 +75,7 @@ export const demoRecommendedJobs: RecommendedJob[] = [
   {
     rank: 2,
     title: "프로덕트 매니저",
+    jobType: "traditional",
     description: "제품의 기획부터 출시까지 전 과정을 관리하는 직업",
     matchReason: "소통 능력과 문제 해결 능력이 뛰어나요",
     skills: ["프로젝트 관리", "데이터 분석", "커뮤니케이션", "전략 기획"],
@@ -43,6 +87,7 @@ export const demoRecommendedJobs: RecommendedJob[] = [
   {
     rank: 3,
     title: "데이터 분석가",
+    jobType: "traditional",
     description: "데이터를 수집, 분석하여 인사이트를 도출하는 직업",
     matchReason: "논리적 사고와 기술 활용 능력이 뛰어나요",
     skills: ["SQL", "Python", "데이터 시각화", "통계 분석"],
@@ -54,6 +99,7 @@ export const demoRecommendedJobs: RecommendedJob[] = [
   {
     rank: 4,
     title: "콘텐츠 크리에이터",
+    jobType: "emerging",
     description: "영상, 글, 이미지 등 다양한 콘텐츠를 기획하고 제작하는 직업",
     matchReason: "창의적 표현력과 트렌드 감각이 뛰어나요",
     skills: ["영상 편집", "스토리텔링", "SNS 마케팅", "브랜딩"],
@@ -65,6 +111,7 @@ export const demoRecommendedJobs: RecommendedJob[] = [
   {
     rank: 5,
     title: "AI 프롬프트 엔지니어",
+    jobType: "emerging",
     description: "AI 모델을 효과적으로 활용하기 위한 프롬프트를 설계하는 직업",
     matchReason: "AI 도구 활용 능력과 논리적 사고가 뛰어나요",
     skills: ["프롬프트 설계", "AI 도구 활용", "문제 정의", "커뮤니케이션"],
@@ -72,6 +119,66 @@ export const demoRecommendedJobs: RecommendedJob[] = [
     difficulty: "medium",
     growthOutlook: "rising",
     aiReplacementRisk: 20,
+  },
+  {
+    rank: 6,
+    title: "프론트엔드 개발자",
+    jobType: "traditional",
+    description: "웹사이트와 앱의 사용자 화면을 개발하는 직업",
+    matchReason: "기술 친화도와 창의적 구현 능력이 뛰어나요",
+    skills: ["React", "TypeScript", "CSS", "반응형 디자인"],
+    salaryRange: { entry: "4,000만원", mid: "6,000만원", senior: "9,000만원" },
+    difficulty: "medium",
+    growthOutlook: "stable",
+    aiReplacementRisk: 35,
+  },
+  {
+    rank: 7,
+    title: "노코드 개발자",
+    jobType: "emerging",
+    description: "코딩 없이 노코드 도구로 앱과 서비스를 만드는 직업",
+    matchReason: "문제 해결력과 빠른 프로토타이핑 능력이 있어요",
+    skills: ["Webflow", "Bubble", "Airtable", "Zapier"],
+    salaryRange: { entry: "3,500만원", mid: "5,500만원", senior: "8,000만원" },
+    difficulty: "easy",
+    growthOutlook: "rising",
+    aiReplacementRisk: 25,
+  },
+  {
+    rank: 8,
+    title: "마케터",
+    jobType: "traditional",
+    description: "브랜드와 제품을 알리고 고객을 유치하는 직업",
+    matchReason: "데이터 분석과 창의적 캠페인 기획 능력이 있어요",
+    skills: ["디지털 마케팅", "광고 운영", "데이터 분석", "콘텐츠 기획"],
+    salaryRange: { entry: "3,200만원", mid: "5,000만원", senior: "7,500만원" },
+    difficulty: "medium",
+    growthOutlook: "stable",
+    aiReplacementRisk: 40,
+  },
+  {
+    rank: 9,
+    title: "데이터 라벨러/AI 트레이너",
+    jobType: "emerging",
+    description: "AI 학습을 위한 데이터를 정리하고 라벨링하는 직업",
+    matchReason: "꼼꼼함과 AI 이해도가 높아요",
+    skills: ["데이터 라벨링", "품질 관리", "AI 기본 이해", "도구 활용"],
+    salaryRange: { entry: "2,800만원", mid: "4,000만원", senior: "5,500만원" },
+    difficulty: "easy",
+    growthOutlook: "rising",
+    aiReplacementRisk: 50,
+  },
+  {
+    rank: 10,
+    title: "그로스 해커",
+    jobType: "emerging",
+    description: "데이터 기반으로 서비스 성장 전략을 실행하는 직업",
+    matchReason: "분석력과 실험 정신이 뛰어나요",
+    skills: ["A/B 테스트", "퍼널 분석", "SQL", "마케팅 자동화"],
+    salaryRange: { entry: "4,000만원", mid: "6,500만원", senior: "1억원" },
+    difficulty: "hard",
+    growthOutlook: "rising",
+    aiReplacementRisk: 30,
   },
 ];
 

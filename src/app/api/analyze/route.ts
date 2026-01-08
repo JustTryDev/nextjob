@@ -29,8 +29,9 @@ import {
 } from "@/lib/geminiPrompt";
 
 // Gemini 모델 설정
-// 2025년 현재 사용 가능한 모델: gemini-2.0-flash, gemini-2.5-flash, gemini-2.5-pro
-const MODEL_NAME = "gemini-2.0-flash";
+// 2025년 기준 최신 모델: gemini-3-pro-preview (100만 입력, 64,000 출력 토큰)
+// 참고: https://ai.google.dev/gemini-api/docs/gemini-3
+const MODEL_NAME = "gemini-3-pro-preview";
 
 /**
  * POST 요청 핸들러
@@ -131,11 +132,12 @@ export async function POST(
     }
 
     // 9. 결과 검증 (필수 필드 확인)
+    // 주의: roadmaps는 별도 API(/api/roadmap)에서 생성하므로 필수 검증에서 제외
     if (
+      !analysisResult.userProfile ||
       !analysisResult.recommendedJobs ||
       !analysisResult.jobsByCategory ||
-      !analysisResult.aiAnalysis ||
-      !analysisResult.roadmaps
+      !analysisResult.aiAnalysis
     ) {
       console.error("불완전한 분석 결과:", analysisResult);
       return NextResponse.json(
@@ -147,8 +149,22 @@ export async function POST(
       );
     }
 
+    // roadmaps가 없으면 빈 배열로 초기화 (별도 API에서 생성)
+    if (!analysisResult.roadmaps) {
+      analysisResult.roadmaps = [];
+    }
+
+    // userProfile 기본값 보장 (AI 응답이 불완전할 경우)
+    if (!analysisResult.userProfile.strengths) {
+      analysisResult.userProfile.strengths = [];
+    }
+    if (!analysisResult.userProfile.growthAreas) {
+      analysisResult.userProfile.growthAreas = [];
+    }
+
     // 10. 성공 응답
     console.log("분석 성공:", {
+      hasUserProfile: !!analysisResult.userProfile,
       recommendedJobsCount: analysisResult.recommendedJobs.length,
       categoriesCount: analysisResult.jobsByCategory.length,
       roadmapsCount: analysisResult.roadmaps.length,

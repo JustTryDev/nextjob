@@ -20,15 +20,40 @@ import { PreSurveyInfo, AnalyzeSuccessResponse, AnalyzeErrorResponse } from "@/t
  * 2. Gemini AI가 분석 결과를 생성
  * 3. 결과를 전역 상태에 저장
  * 4. 결과 페이지로 이동
+ *
+ * 개선된 진행률 시스템:
+ * - 10단계로 세분화하여 더 자연스러운 진행
+ * - 각 단계별 duration으로 실제 API 속도와 유사하게 조정
+ * - 팁/재미있는 사실 표시로 대기 시간 활용
  */
 
-// 분석 단계별 메시지
+// 분석 단계별 메시지 (10단계)
+// duration: 해당 단계에서 머무는 시간 (밀리초)
+// 마지막 단계(95%)는 duration이 0이어서 API 완료까지 대기
 const analyzingSteps = [
-  { message: "설문 응답을 분석하고 있어요...", progress: 20 },
-  { message: "나의 성향을 파악하고 있어요...", progress: 40 },
-  { message: "맞춤 직업을 찾고 있어요...", progress: 60 },
-  { message: "AI 대체 가능성을 분석하고 있어요...", progress: 80 },
-  { message: "로드맵을 생성하고 있어요...", progress: 95 },
+  { message: "설문 응답을 수집하고 있어요...", progress: 10, duration: 1500 },
+  { message: "성향 데이터를 정리하고 있어요...", progress: 20, duration: 1500 },
+  { message: "Holland 직업 흥미 유형을 분석해요...", progress: 30, duration: 2000 },
+  { message: "Big Five 성격 특성을 파악해요...", progress: 40, duration: 2000 },
+  { message: "AI 시대 적응력을 측정해요...", progress: 50, duration: 1500 },
+  { message: "나에게 맞는 직업을 탐색해요...", progress: 60, duration: 2000 },
+  { message: "AI 대체 가능성을 계산해요...", progress: 70, duration: 2000 },
+  { message: "맞춤 커리어 로드맵을 설계해요...", progress: 80, duration: 2000 },
+  { message: "최종 결과를 정리하고 있어요...", progress: 90, duration: 1500 },
+  { message: "거의 다 됐어요! 조금만 기다려요...", progress: 95, duration: 0 },
+];
+
+// 재미있는 사실/팁 (랜덤으로 표시)
+// 비유: 대기실에서 보는 잡지처럼, 기다리는 동안 유용한 정보 제공
+const funFacts = [
+  "💡 UX 디자이너는 AI 대체율이 25% 미만이에요!",
+  "💡 프로덕트 매니저는 가장 빠르게 성장하는 직업 중 하나예요!",
+  "💡 한국 IT 개발자 평균 연봉은 5,500만원이에요!",
+  "💡 데이터 분석가는 2025년 가장 수요가 높은 직업 중 하나예요!",
+  "💡 AI와 협업하는 능력이 미래 핵심 역량이 될 거예요!",
+  "💡 콘텐츠 크리에이터는 AI 도구로 생산성이 3배 높아져요!",
+  "💡 사이버 보안 전문가 수요는 매년 30% 이상 증가해요!",
+  "💡 원격 근무가 가능한 직업이 점점 늘어나고 있어요!",
 ];
 
 export default function AnalyzingScreen() {
@@ -38,6 +63,10 @@ export default function AnalyzingScreen() {
   const [error, setError] = useState<string | null>(null);
   // API 호출 여부 추적
   const apiCalledRef = useRef(false);
+  // 현재 표시할 팁 인덱스
+  const [tipIndex, setTipIndex] = useState(() =>
+    Math.floor(Math.random() * funFacts.length)
+  );
 
   // 페이지 이동을 위한 라우터
   const router = useRouter();
@@ -101,7 +130,16 @@ export default function AnalyzingScreen() {
     analyzeWithAI();
   }, []);
 
-  // 단계 메시지 자동 진행 (시각적 효과)
+  /**
+   * 단계 메시지 자동 진행 (시각적 효과)
+   *
+   * 비유: 엘리베이터의 층 표시처럼, 현재 진행 상황을 보여줍니다.
+   * 각 단계마다 설정된 duration만큼 머문 후 다음 단계로 이동합니다.
+   *
+   * 왜 duration이 각각 다른가요?
+   * - 실제 AI 분석 과정과 유사한 느낌을 주기 위해
+   * - 복잡한 분석 단계(Holland, Big Five)는 더 오래 걸리는 것처럼 표시
+   */
   useEffect(() => {
     // 에러가 있으면 진행 중지
     if (error) return;
@@ -109,13 +147,35 @@ export default function AnalyzingScreen() {
     // 마지막 단계에 도달하면 멈춤 (API 완료 대기)
     if (stepIndex >= analyzingSteps.length - 1) return;
 
-    // 다음 단계로 자동 이동 (2초마다 - API 호출 시간 고려)
+    // 현재 단계의 duration 가져오기
+    const currentDuration = analyzingSteps[stepIndex].duration;
+
+    // duration이 0이면 자동 진행하지 않음 (API 완료 대기)
+    if (currentDuration === 0) return;
+
+    // 다음 단계로 자동 이동 (각 단계별 duration 적용)
     const timer = setTimeout(() => {
       setStepIndex(stepIndex + 1);
-    }, 2000);
+    }, currentDuration);
 
     return () => clearTimeout(timer);
   }, [stepIndex, error]);
+
+  /**
+   * 팁 자동 변경 (5초마다)
+   *
+   * 비유: 대기실 TV 광고처럼, 유용한 정보를 순환 표시합니다.
+   */
+  useEffect(() => {
+    // 에러가 있으면 팁 변경 중지
+    if (error) return;
+
+    const tipTimer = setInterval(() => {
+      setTipIndex((prev) => (prev + 1) % funFacts.length);
+    }, 5000);
+
+    return () => clearInterval(tipTimer);
+  }, [error]);
 
   // 다시 시도 버튼 핸들러
   const handleRetry = () => {
@@ -188,6 +248,13 @@ export default function AnalyzingScreen() {
                 <Progress value={currentStep.progress} className="h-2" />
                 <p className="text-sm text-text-tertiary mt-2">
                   {currentStep.progress}%
+                </p>
+              </div>
+
+              {/* 팁 표시 영역 */}
+              <div className="mt-8 p-4 bg-primary-light/30 rounded-lg max-w-sm mx-auto">
+                <p className="text-sm text-text-secondary transition-opacity duration-300">
+                  {funFacts[tipIndex]}
                 </p>
               </div>
             </>

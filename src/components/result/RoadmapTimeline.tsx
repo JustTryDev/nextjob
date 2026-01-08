@@ -15,15 +15,71 @@ import { CareerRoadmap, RoadmapStep } from "@/types/survey";
 interface RoadmapTimelineProps {
   roadmap: CareerRoadmap | null;
   jobTitle: string;
+  isLoading?: boolean;  // 로드맵 로딩 중
+  error?: string | null; // 로드맵 로딩 에러
 }
 
-export default function RoadmapTimeline({ roadmap, jobTitle }: RoadmapTimelineProps) {
+export default function RoadmapTimeline({
+  roadmap,
+  jobTitle,
+  isLoading = false,
+  error = null,
+}: RoadmapTimelineProps) {
   // 선택된 단계 (클릭 시 상세 정보 표시)
   const [selectedStep, setSelectedStep] = useState<number | null>(null);
 
+  // 로딩 중 상태
+  if (isLoading) {
+    return (
+      <section className="mb-12" id="roadmap">
+        <h2 className="text-xl font-bold text-foreground mb-2">
+          커리어 로드맵
+        </h2>
+        <Card className="border-border">
+          <CardContent className="p-8 text-center">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="text-text-secondary">
+                <strong>{jobTitle}</strong> 로드맵을 생성하고 있어요...
+              </p>
+              <p className="text-xs text-text-tertiary">
+                AI가 맞춤형 커리어 로드맵을 작성 중입니다
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
+  // 에러 상태
+  if (error) {
+    return (
+      <section className="mb-12" id="roadmap">
+        <h2 className="text-xl font-bold text-foreground mb-2">
+          커리어 로드맵
+        </h2>
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-8 text-center">
+            <p className="text-red-600 mb-2">
+              로드맵 생성에 실패했습니다
+            </p>
+            <p className="text-sm text-red-500">
+              {error}
+            </p>
+            <p className="text-xs text-text-tertiary mt-2">
+              다른 직업을 선택하거나 잠시 후 다시 시도해주세요
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
+  // 로드맵 없음 (직업 미선택)
   if (!roadmap) {
     return (
-      <section className="mb-12">
+      <section className="mb-12" id="roadmap">
         <h2 className="text-xl font-bold text-foreground mb-2">
           커리어 로드맵
         </h2>

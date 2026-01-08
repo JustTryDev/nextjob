@@ -117,8 +117,20 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
     return response?.answer;
   },
 
-  // 설문 초기화
-  resetSurvey: () => set(initialState),
+  // 설문 초기화 (모든 상태를 명시적으로 초기화)
+  // 비유: '메모장 전체를 깨끗이 지우는 것'
+  // 분석 결과도 함께 초기화하여 재설문 시 이전 결과가 남지 않도록 함
+  resetSurvey: () =>
+    set({
+      currentStep: "intro",
+      currentQuestionIndex: 0,
+      preSurveyInfo: {},
+      responses: [],
+      // AI 분석 관련 상태도 명시적으로 초기화
+      analysisResult: null,
+      isAnalyzing: false,
+      analysisError: null,
+    }),
 
   // AI 분석 결과 설정
   setAnalysisResult: (result) => set({ analysisResult: result }),

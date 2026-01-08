@@ -98,8 +98,9 @@ export interface SurveyData {
 
 // 추천 직업 타입
 export interface RecommendedJob {
-  rank: number;                 // 순위 (1~5)
+  rank: number;                 // 순위 (1~10)
   title: string;                // 직업명
+  jobType: "traditional" | "emerging"; // 직업 분류 (대중적/신규)
   description: string;          // 직업 설명
   matchReason: string;          // 추천 이유
   skills: string[];             // 필요 스킬
@@ -115,6 +116,7 @@ export interface RecommendedJob {
 
 // 로드맵 단계
 // 비유: 지하철 노선도의 각 역처럼, 목표까지의 정거장을 표시
+// 8단계 로드맵: 마인드셋 → 기초학습 → 도구 → 심화 → 실습 → 포트폴리오 → 네트워킹 → 취업
 export interface RoadmapStep {
   step: number;
   title: string;
@@ -122,7 +124,7 @@ export interface RoadmapStep {
   duration: string;             // 예상 소요 기간
   skills: string[];             // 이 단계에서 배울 스킬들
   resources: Resource[];        // 추천 학습 자원
-  milestoneType: "learning" | "practice" | "certification" | "job"; // 마일스톤 유형
+  milestoneType: "mindset" | "learning" | "tools" | "advanced" | "practice" | "portfolio" | "networking" | "job"; // 8단계 마일스톤 유형
 }
 
 // 학습 자원
@@ -326,14 +328,54 @@ export interface DetailedCareerRoadmap {
 // ============================================
 
 /**
+ * 사용자 프로필 분석 결과
+ *
+ * 비유: '나의 성향 요약 카드'와 같아요.
+ * 직업 추천 전에 "당신은 이런 사람입니다"를 먼저 보여줍니다.
+ * 이를 통해 사용자가 자기 자신을 이해하고,
+ * 비슷한 성향에 어울리는 직업을 스스로 찾을 수 있도록 도와줍니다.
+ */
+export interface UserProfile {
+  // 핵심 성향 요약 (2-3문장)
+  summary: string;
+
+  // 강점 3가지
+  strengths: {
+    title: string;
+    description: string;
+  }[];
+
+  // 성장 포인트 2가지
+  growthAreas: {
+    title: string;
+    description: string;
+  }[];
+
+  // Holland 유형 해석 (상위 2개)
+  hollandType: {
+    primary: string;      // 예: "탐구형(I)"
+    secondary: string;    // 예: "예술형(A)"
+    interpretation: string; // 유형 해석 (1-2문장)
+  };
+
+  // Big Five 특징 (1문장)
+  personalityHighlight: string;
+
+  // AI 시대 적응력 점수 (0-100)
+  aiReadinessScore: number;
+  aiReadinessComment: string;
+}
+
+/**
  * AI 분석 결과 (API 응답)
  *
  * 비유: 'AI 상담사의 종합 보고서'와 같아요.
  * 설문 응답을 분석하여 맞춤 직업 추천과 로드맵을 제공합니다.
  */
 export interface AnalysisResult {
-  recommendedJobs: RecommendedJob[];      // TOP 5 추천 직업
-  jobsByCategory: JobsByCategory[];       // 8개 카테고리별 직업
+  userProfile: UserProfile;               // 사용자 성향 분석 (새로 추가)
+  recommendedJobs: RecommendedJob[];      // TOP 10 추천 직업
+  jobsByCategory: JobsByCategory[];       // 4개 카테고리별 직업
   aiAnalysis: AIReplacementAnalysis;      // AI 대체 분석
   roadmaps: CareerRoadmap[];              // 커리어 로드맵
 }
